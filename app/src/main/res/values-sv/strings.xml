@@ -699,4 +699,6 @@
     <string name="tv_provider_enabled_description">Visa Jellyfins kanaler och rekommendationer på hemskärmen för Android TV</string>
     <string name="tv_provider_enabled">Integrera med Android TV Hem</string>
     <string name="lbl_3d">3D</string>
+    <string name="lbl_track_subtitles">Undertexter</string>
+    <string name="lbl_track_audio">Ljud</string>
 </resources>

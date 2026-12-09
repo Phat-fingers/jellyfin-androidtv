@@ -1,12 +1,25 @@
 package org.jellyfin.androidtv.ui.playback
 
 import org.jellyfin.sdk.model.api.BaseItemDto
+import java.util.UUID
+
+/**
+ * Tracks picked on the details screen before playback starts.
+ * A null index means "not chosen, use the normal automatic selection".
+ * A subtitle index of -1 means "subtitles off".
+ */
+data class PendingTrackSelection(
+	val itemId: UUID,
+	val subtitleIndex: Int? = null,
+	val audioIndex: Int? = null,
+)
 
 class VideoQueueManager {
 	private var _currentVideoQueue: List<BaseItemDto> = emptyList()
 	private var _currentMediaPosition = -1
 	private var _lastPlayedAudioLanguageIsoCode: String? = null
 	private var _lastPlayedSubtitleLanguageIsoCode: String? = null
+	private var _pendingTrackSelection: PendingTrackSelection? = null
 
 	fun setCurrentVideoQueue(items: List<BaseItemDto>?) {
 		if (items.isNullOrEmpty()) return clearVideoQueue()
@@ -39,6 +52,23 @@ class VideoQueueManager {
 
 	fun setLastPlayedSubtitleLanguageIsoCode(isoCode: String?) {
 		_lastPlayedSubtitleLanguageIsoCode = isoCode
+	}
+
+	fun getPendingTrackSelection(itemId: UUID?): PendingTrackSelection? =
+		_pendingTrackSelection?.takeIf { itemId != null && it.itemId == itemId }
+
+	fun setPendingSubtitleIndex(itemId: UUID, index: Int?) {
+		val current = getPendingTrackSelection(itemId) ?: PendingTrackSelection(itemId)
+		_pendingTrackSelection = current.copy(subtitleIndex = index)
+	}
+
+	fun setPendingAudioIndex(itemId: UUID, index: Int?) {
+		val current = getPendingTrackSelection(itemId) ?: PendingTrackSelection(itemId)
+		_pendingTrackSelection = current.copy(audioIndex = index)
+	}
+
+	fun clearPendingTrackSelection() {
+		_pendingTrackSelection = null
 	}
 
 	fun clearVideoQueue() {

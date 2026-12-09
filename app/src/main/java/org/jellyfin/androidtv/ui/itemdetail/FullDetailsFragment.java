@@ -859,6 +859,16 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(mVersionsButton);
         }
 
+        //Subtitle and audio track buttons (pick tracks before playback)
+        if (TrackSelectionHelperKt.canSelectSubtitleTrack(this)) {
+            TextUnderButton subtitleButton = TextUnderButton.create(requireContext(), R.drawable.ic_select_subtitle, buttonSize, 0, getString(R.string.lbl_track_subtitles), v -> TrackSelectionHelperKt.showSubtitleTrackMenu(FullDetailsFragment.this, v));
+            mDetailsOverviewRow.addAction(subtitleButton);
+        }
+        if (TrackSelectionHelperKt.canSelectAudioTrack(this)) {
+            TextUnderButton audioButton = TextUnderButton.create(requireContext(), R.drawable.ic_select_audio, buttonSize, 0, getString(R.string.lbl_track_audio), v -> TrackSelectionHelperKt.showAudioTrackMenu(FullDetailsFragment.this, v));
+            mDetailsOverviewRow.addAction(audioButton);
+        }
+
         if (TrailerUtils.hasPlayableTrailers(requireContext(), mBaseItem)) {
             trailerButton = TextUnderButton.create(requireContext(), R.drawable.ic_trailer, buttonSize, 0, getString(R.string.lbl_play_trailers), new View.OnClickListener() {
                 @Override
@@ -1107,6 +1117,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             @Override
             public boolean onMenuItemClick(MenuItem menuItem) {
                 mDetailsOverviewRow.setSelectedMediaSourceIndex(menuItem.getItemId());
+                TrackSelectionHelperKt.resetTrackSelection(FullDetailsFragment.this);
                 FullDetailsFragmentHelperKt.getItem(FullDetailsFragment.this, UUIDSerializerKt.toUUID(versions.get(mDetailsOverviewRow.getSelectedMediaSourceIndex()).getId()), item -> {
                     if (item == null) return null;
 

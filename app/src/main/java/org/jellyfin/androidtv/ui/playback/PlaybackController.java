@@ -526,11 +526,18 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             internalOptions.setSubtitleStreamIndex(mCurrentOptions.getSubtitleStreamIndex());
             internalOptions.setAudioStreamIndex(mCurrentOptions.getAudioStreamIndex());
         }
+        // Tracks picked on the details screen win over the automatic selection
+        PendingTrackSelection pendingTracks = videoQueueManager.getValue().getPendingTrackSelection(item.getId());
+        boolean hasPendingAudio = pendingTracks != null && pendingTracks.getAudioIndex() != null;
+        if (pendingTracks != null) {
+            if (pendingTracks.getSubtitleIndex() != null) internalOptions.setSubtitleStreamIndex(pendingTracks.getSubtitleIndex());
+            if (hasPendingAudio) internalOptions.setAudioStreamIndex(pendingTracks.getAudioIndex());
+        }
         if (forcedSubtitleIndex != null) {
             internalOptions.setSubtitleStreamIndex(forcedSubtitleIndex);
         }
         MediaSourceInfo currentMediaSource = getCurrentMediaSource();
-        if (forcedAudioLanguage != null && currentMediaSource != null && currentMediaSource.getMediaStreams() != null) {
+        if (forcedAudioLanguage != null && !hasPendingAudio && currentMediaSource != null && currentMediaSource.getMediaStreams() != null) {
             // find the first audio stream with the requested language
             for (MediaStream stream : currentMediaSource.getMediaStreams()) {
                 if (stream.getType() == MediaStreamType.AUDIO && forcedAudioLanguage.equals(stream.getLanguage())) {
@@ -670,6 +677,15 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         } else {
             // No saved preference, use server default
             mCurrentOptions.setSubtitleStreamIndex(defaultSubtitleIndex);
+        }
+
+        // Apply tracks picked on the details screen (used once, for this item only)
+        PendingTrackSelection pendingTracks = videoQueueManager.getValue().getPendingTrackSelection(item.getId());
+        if (pendingTracks != null) {
+            if (pendingTracks.getSubtitleIndex() != null) mCurrentOptions.setSubtitleStreamIndex(pendingTracks.getSubtitleIndex());
+            if (pendingTracks.getAudioIndex() != null) mCurrentOptions.setAudioStreamIndex(pendingTracks.getAudioIndex());
+            videoQueueManager.getValue().clearPendingTrackSelection();
+            Timber.i("Applied details-screen track selection: sub %s audio %s", pendingTracks.getSubtitleIndex(), pendingTracks.getAudioIndex());
         }
         setDefaultAudioIndex(response);
         Timber.i("default audio index set to %s remote default %s", mDefaultAudioIndex, response.getMediaSource().getDefaultAudioStreamIndex());
