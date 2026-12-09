@@ -1,9 +1,7 @@
 package org.jellyfin.androidtv.ui.itemdetail
 
-import android.view.Gravity
-import android.view.Menu
 import android.view.View
-import android.widget.PopupMenu
+import android.app.AlertDialog
 import android.widget.Toast
 import timber.log.Timber
 import org.jellyfin.androidtv.R
@@ -62,45 +60,50 @@ fun FullDetailsFragment.resetTrackSelection() {
 
 fun FullDetailsFragment.showSubtitleTrackMenu(anchor: View) = safeShowMenu("subtitle") {
 	val item = mBaseItem ?: return@safeShowMenu
-	if (!anchor.isAttachedToWindow) return@safeShowMenu
 	val streams = streamsOfType(MediaStreamType.SUBTITLE)
-	val source = currentMediaSource()
 	val selected = videoQueueManager.getPendingTrackSelection(item.id)?.subtitleIndex
-		?: source?.defaultSubtitleStreamIndex
+		?: currentMediaSource()?.defaultSubtitleStreamIndex
 		?: SUBTITLES_OFF
 
-	PopupMenu(requireContext(), anchor, Gravity.END).apply {
-		menu.add(0, SUBTITLES_OFF, 0, getString(R.string.lbl_none))
-		streams.forEachIndexed { order, stream ->
-			menu.add(0, stream.index, order + 1, stream.label())
-		}
-		menu.checkOnly(selected)
-		setOnMenuItemClickListener { menuItem ->
-			videoQueueManager.setPendingSubtitleIndex(item.id, menuItem.itemId)
-			true
-		}
-	}.show()
+	val ids = listOf(SUBTITLES_OFF) + streams.map { it.index }
+	val labels = listOf(getString(R.string.lbl_none)) + streams.map { it.label() }
+	showTrackDialog(getString(R.string.lbl_track_subtitles), ids, labels, selected) { index ->
+		videoQueueManager.setPendingSubtitleIndex(item.id, index)
+	}
 }
 
 fun FullDetailsFragment.showAudioTrackMenu(anchor: View) = safeShowMenu("audio") {
 	val item = mBaseItem ?: return@safeShowMenu
-	if (!anchor.isAttachedToWindow) return@safeShowMenu
 	val streams = streamsOfType(MediaStreamType.AUDIO)
-	val source = currentMediaSource()
 	val selected = videoQueueManager.getPendingTrackSelection(item.id)?.audioIndex
-		?: source?.defaultAudioStreamIndex
+		?: currentMediaSource()?.defaultAudioStreamIndex
 		?: streams.firstOrNull()?.index
 
-	PopupMenu(requireContext(), anchor, Gravity.END).apply {
-		streams.forEachIndexed { order, stream ->
-			menu.add(0, stream.index, order, stream.label())
+	showTrackDialog(getString(R.string.lbl_track_audio), streams.map { it.index }, streams.map { it.label() }, selected) { index ->
+		videoQueueManager.setPendingAudioIndex(item.id, index)
+	}
+}
+
+/**
+ * A centered single-choice dialog. Unlike a PopupMenu it is not attached to the button,
+ * so it survives the details row being redrawn while it is open.
+ */
+private fun FullDetailsFragment.showTrackDialog(
+	title: String,
+	ids: List<Int>,
+	labels: List<String>,
+	selectedId: Int?,
+	onSelected: (Int) -> Unit,
+) {
+	if (!isAdded || ids.isEmpty()) return
+	AlertDialog.Builder(requireContext())
+		.setTitle(title)
+		.setSingleChoiceItems(labels.toTypedArray(), ids.indexOf(selectedId)) { dialog, which ->
+			ids.getOrNull(which)?.let(onSelected)
+			dialog.dismiss()
 		}
-		if (selected != null) menu.checkOnly(selected)
-		setOnMenuItemClickListener { menuItem ->
-			videoQueueManager.setPendingAudioIndex(item.id, menuItem.itemId)
-			true
-		}
-	}.show()
+		.setNegativeButton(R.string.lbl_cancel, null)
+		.show()
 }
 
 /** Never let the track menus crash the app; show the error instead so it can be reported. */
@@ -111,9 +114,4 @@ private inline fun FullDetailsFragment.safeShowMenu(kind: String, block: () -> U
 		Timber.e(err, "Unable to show %s track menu", kind)
 		context?.let { Toast.makeText(it, "Jellyfin mod ($kind): ${err.javaClass.simpleName}: ${err.message}", Toast.LENGTH_LONG).show() }
 	}
-}
-
-private fun Menu.checkOnly(itemId: Int) {
-	setGroupCheckable(0, true, true)
-	findItem(itemId)?.isChecked = true
 }
