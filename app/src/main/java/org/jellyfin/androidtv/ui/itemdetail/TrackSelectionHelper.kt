@@ -4,6 +4,8 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.View
 import android.widget.PopupMenu
+import android.widget.Toast
+import timber.log.Timber
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.playback.VideoQueueManager
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -58,8 +60,9 @@ fun FullDetailsFragment.resetTrackSelection() {
 	videoQueueManager.clearPendingTrackSelection()
 }
 
-fun FullDetailsFragment.showSubtitleTrackMenu(anchor: View) {
-	val item = mBaseItem ?: return
+fun FullDetailsFragment.showSubtitleTrackMenu(anchor: View) = safeShowMenu("subtitle") {
+	val item = mBaseItem ?: return@safeShowMenu
+	if (!anchor.isAttachedToWindow) return@safeShowMenu
 	val streams = streamsOfType(MediaStreamType.SUBTITLE)
 	val source = currentMediaSource()
 	val selected = videoQueueManager.getPendingTrackSelection(item.id)?.subtitleIndex
@@ -79,8 +82,9 @@ fun FullDetailsFragment.showSubtitleTrackMenu(anchor: View) {
 	}.show()
 }
 
-fun FullDetailsFragment.showAudioTrackMenu(anchor: View) {
-	val item = mBaseItem ?: return
+fun FullDetailsFragment.showAudioTrackMenu(anchor: View) = safeShowMenu("audio") {
+	val item = mBaseItem ?: return@safeShowMenu
+	if (!anchor.isAttachedToWindow) return@safeShowMenu
 	val streams = streamsOfType(MediaStreamType.AUDIO)
 	val source = currentMediaSource()
 	val selected = videoQueueManager.getPendingTrackSelection(item.id)?.audioIndex
@@ -97,6 +101,16 @@ fun FullDetailsFragment.showAudioTrackMenu(anchor: View) {
 			true
 		}
 	}.show()
+}
+
+/** Never let the track menus crash the app; show the error instead so it can be reported. */
+private inline fun FullDetailsFragment.safeShowMenu(kind: String, block: () -> Unit) {
+	try {
+		block()
+	} catch (err: Exception) {
+		Timber.e(err, "Unable to show %s track menu", kind)
+		context?.let { Toast.makeText(it, "Jellyfin mod ($kind): ${err.javaClass.simpleName}: ${err.message}", Toast.LENGTH_LONG).show() }
+	}
 }
 
 private fun Menu.checkOnly(itemId: Int) {
