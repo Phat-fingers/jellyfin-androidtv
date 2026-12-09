@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -36,3 +36,12 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           path: build/gh-app-publish/
+      - name: Publish APK as "latest" release (fork only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && github.repository_owner != 'jellyfin'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls build/gh-app-publish/*.apk | head -n 1)
+          cp "$APK" jellyfin-mod.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest jellyfin-mod.apk --target "$GITHUB_SHA" --title "Senaste bygget" --notes "Byggt från ${GITHUB_SHA::7}"
