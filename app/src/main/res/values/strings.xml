@@ -701,4 +701,6 @@
     <string name="truehd_atmos">TrueHD Atmos</string>
     <string name="lbl_track_subtitles">Subtitles</string>
     <string name="lbl_track_audio">Audio</string>
+    <string name="lbl_subtitle_delay_later">later</string>
+    <string name="lbl_subtitle_delay_earlier">earlier</string>
 </resources>

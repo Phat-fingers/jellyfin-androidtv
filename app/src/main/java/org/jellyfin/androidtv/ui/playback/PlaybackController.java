@@ -679,6 +679,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mCurrentOptions.setSubtitleStreamIndex(defaultSubtitleIndex);
         }
 
+        // Keep subtitle delay within the same movie/series, reset it for new content
+        SubtitleDelay.resetIfNewContent(item.getSeriesId() != null ? item.getSeriesId() : item.getId());
+
         // Apply tracks picked on the details screen (used once, for this item only)
         PendingTrackSelection pendingTracks = videoQueueManager.getValue().getPendingTrackSelection(item.getId());
         if (pendingTracks != null) {

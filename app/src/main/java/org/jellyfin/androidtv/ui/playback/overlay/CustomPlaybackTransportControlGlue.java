@@ -35,6 +35,7 @@ import org.jellyfin.androidtv.ui.playback.overlay.action.FastForwardAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.GuideAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PlayPauseAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PlaybackSpeedAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.SubtitleDelayAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PreviousLiveTvChannelAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.RecordAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.RewindAction;
@@ -61,6 +62,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private ClosedCaptionsAction closedCaptionsAction;
     private SelectQualityAction selectQualityAction;
     private PlaybackSpeedAction playbackSpeedAction;
+    private SubtitleDelayAction subtitleDelayAction;
     private ZoomAction zoomAction;
     private ChapterAction chapterAction;
 
@@ -111,6 +113,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
 
         closedCaptionsAction.removePopup();
         playbackSpeedAction.dismissPopup();
+        subtitleDelayAction.dismissPopup();
         selectAudioAction.dismissPopup();
         selectQualityAction.dismissPopup();
         zoomAction.dismissPopup();
@@ -200,6 +203,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         selectQualityAction.setLabels(new String[]{context.getString(R.string.lbl_quality_profile)});
         playbackSpeedAction = new PlaybackSpeedAction(context, this, playbackController);
         playbackSpeedAction.setLabels(new String[]{context.getString(R.string.lbl_playback_speed)});
+        subtitleDelayAction = new SubtitleDelayAction(context, this);
+        subtitleDelayAction.setLabels(new String[]{context.getString(R.string.lbl_subtitle_delay)});
         zoomAction = new ZoomAction(context, this);
         zoomAction.setLabels(new String[]{context.getString(R.string.lbl_zoom)});
         chapterAction = new ChapterAction(context, this);
@@ -278,6 +283,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         }
 
         if (!playerAdapter.isLiveTv()) {
+            if (playerAdapter.hasSubs()) secondaryActionsAdapter.add(subtitleDelayAction);
             secondaryActionsAdapter.add(playbackSpeedAction);
             secondaryActionsAdapter.add(selectQualityAction);
         }

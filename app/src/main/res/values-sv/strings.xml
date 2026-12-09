@@ -701,4 +701,6 @@
     <string name="lbl_3d">3D</string>
     <string name="lbl_track_subtitles">Undertexter</string>
     <string name="lbl_track_audio">Ljud</string>
+    <string name="lbl_subtitle_delay_later">senare</string>
+    <string name="lbl_subtitle_delay_earlier">tidigare</string>
 </resources>
