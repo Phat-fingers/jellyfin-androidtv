@@ -47,14 +47,6 @@ android {
 				keyPassword = signingKeyPassword
 			}
 		}
-
-		// Fixed debug key so every CI build can update the previously installed one
-		getByName("debug") {
-			storeFile = file("mod-debug.keystore")
-			storePassword = "android"
-			keyAlias = "androiddebugkey"
-			keyPassword = "android"
-		}
 	}
 
 	dependenciesInfo {
@@ -68,13 +60,16 @@ android {
 			isShrinkResources = true
 			proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
 
+			// Mod: own application id so it installs next to the official app
+			applicationIdSuffix = ".mod"
+
 			// Set package names used in various XML files
-			resValue("string", "app_id", namespace!!)
-			resValue("string", "app_search_suggest_authority", "${namespace}.content")
-			resValue("string", "app_search_suggest_intent_data", "content://${namespace}.content/intent")
+			resValue("string", "app_id", namespace + applicationIdSuffix)
+			resValue("string", "app_search_suggest_authority", "${namespace + applicationIdSuffix}.content")
+			resValue("string", "app_search_suggest_intent_data", "content://${namespace + applicationIdSuffix}.content/intent")
 
 			// Set flavored application name
-			resValue("string", "app_name", "@string/app_name_release")
+			resValue("string", "app_name", "Jellyfin Mod")
 
 			buildConfigField("boolean", "DEVELOPMENT", "false")
 
@@ -84,7 +79,6 @@ android {
 		debug {
 			// Use different application id to run release and debug at the same time
 			applicationIdSuffix = ".debug"
-			signingConfig = signingConfigs.getByName("debug")
 
 			// Set package names used in various XML files
 			resValue("string", "app_id", namespace + applicationIdSuffix)
