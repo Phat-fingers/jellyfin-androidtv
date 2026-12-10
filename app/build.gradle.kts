@@ -47,6 +47,14 @@ android {
 				keyPassword = signingKeyPassword
 			}
 		}
+
+		// Fixed debug key so every CI build can update the previously installed one
+		getByName("debug") {
+			storeFile = file("mod-debug.keystore")
+			storePassword = "android"
+			keyAlias = "androiddebugkey"
+			keyPassword = "android"
+		}
 	}
 
 	dependenciesInfo {
@@ -76,6 +84,7 @@ android {
 		debug {
 			// Use different application id to run release and debug at the same time
 			applicationIdSuffix = ".debug"
+			signingConfig = signingConfigs.getByName("debug")
 
 			// Set package names used in various XML files
 			resValue("string", "app_id", namespace + applicationIdSuffix)
